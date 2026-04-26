@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Ulangan Harian 2 - SMA Negeri 5 Tanah Putih</title>
+  <style>
+    * {
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: #f0f2f5;
+      font-family: 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      overflow: hidden;
+      padding: 20px 25px 35px;
+    }
+    h1 {
+      font-size: 1.6rem;
+      color: #1e466e;
+      text-align: center;
+      margin-top: 0;
+    }
+    .school {
+      text-align: center;
+      font-weight: bold;
+      color: #2c7da0;
+      margin-bottom: 15px;
+    }
+    .timer-box {
+      background: #1e3c5c;
+      color: white;
+      padding: 12px;
+      border-radius: 40px;
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+    }
+    .identitas {
+      background: #e9f0f5;
+      padding: 15px;
+      border-radius: 20px;
+      margin-bottom: 25px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      justify-content: space-between;
+    }
+    .identitas input, .identitas select {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #bcd0e0;
+      border-radius: 28px;
+      font-size: 1rem;
+      outline: none;
+    }
+    .soal-card {
+      background: #fefefe;
+      border-left: 5px solid #2c7da0;
+      margin-bottom: 18px;
+      padding: 12px 15px;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .soal-nomor {
+      font-weight: bold;
+      color: #1e466e;
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+    .soal-teks {
+      margin: 8px 0 12px;
+      line-height: 1.4;
+    }
+    .opsi {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      margin-top: 8px;
+    }
+    .opsi label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      background: #f4f9ff;
+      padding: 5px 12px;
+      border-radius: 40px;
+      transition: 0.1s;
+    }
+    .opsi input {
+      transform: scale(1.05);
+      cursor: pointer;
+    }
+    button {
+      background: #2c7da0;
+      color: white;
+      border: none;
+      font-size: 1.2rem;
+      font-weight: bold;
+      padding: 12px 25px;
+      border-radius: 40px;
+      width: 100%;
+      cursor: pointer;
+      margin-top: 30px;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #1f5e7a;
+    }
+    button:disabled {
+      background: #9ab3c2;
+      cursor: not-allowed;
+    }
+    .warning {
+      color: #c0392b;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-top: 12px;
+    }
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #7f8c8d;
+      margin-top: 25px;
+    }
+    @media (max-width: 600px) {
+      .container {
+        padding: 15px;
+      }
+      .opsi {
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Ulangan Harian Kedua</h1>
+  <div class="school">SMA Negeri 5 Tanah Putih</div>
+  <div class="timer-box" id="timerDisplay">45:00</div>
+
+  <div class="identitas">
+    <input type="text" id="namaSiswa" placeholder="Nama Lengkap" autocomplete="off">
+    <select id="kelasSiswa">
+      <option value="">-- Pilih Kelas --</option>
+      <option value="11 Satu">11 Satu</option>
+      <option value="11 Dua">11 Dua</option>
+      <option value="11 Tiga">11 Tiga</option>
+    </select>
+  </div>
+
+  <div id="daftarSoal"></div>
+
+  <button id="submitBtn">Kumpulkan Jawaban</button>
+  <div class="warning" id="warningMsg"></div>
+  <footer>© 2025 - Guru Sejarah | Jangan refresh/tinggalkan halaman</footer>
+</div>
+
+<script>
+  // ---------- KONFIGURASI ----------
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwoT7pgcOBlu7kIxOMqjNzdqY19o7h7QO9TskaUI-YH-kMnkDSPC6bb9s84_9aesA/exec; // GANTI DENGAN URL APPS SCRIPT
+  const TOTAL_WAKTU_DETIK = 45 * 60; // 45 menit
+  let sisaWaktu = TOTAL_WAKTU_DETIK;
+  let timerInterval = null;
+  let jawabanSiswa = new Array(30).fill("");
+  let sudahSubmit = false;
+  let tabSwitchCount = 0;
+  let maxTabSwitch = 3;
+
+  // ---------- DATA SOAL (30 soal) ----------
+  const soalData = [
+    { teks: "Jepang menyerah tanpa syarat kepada Sekutu pada tanggal …", options: ["6 Agustus 1945", "9 Agustus 1945", "14 Agustus 1945", "15 Agustus 1945", "17 Agustus 1945"] },
+    { teks: "Kota pertama di Jepang yang dijatuhi bom atom oleh Sekutu adalah …", options: ["Nagasaki", "Hiroshima", "Tokyo", "Osaka", "Yokohama"] },
+    { teks: "Bom atom kedua dijatuhkan di Nagasaki pada tanggal …", options: ["6 Agustus 1945", "7 Agustus 1945", "8 Agustus 1945", "9 Agustus 1945", "10 Agustus 1945"] },
+    { teks: "Berita kekalahan Jepang pertama kali diketahui oleh tokoh Indonesia bernama …", options: ["Ir. Soekarno", "Drs. Moh. Hatta", "Sutan Syahrir", "Ahmad Soebardjo", "Sukarni"] },
+    { teks: "Sutan Syahrir mengetahui berita kekalahan Jepang dari siaran radio …", options: ["NHK", "BBC", "VOA", "Radio Tokyo", "Radio Republik Indonesia"] },
+    { teks: "Setelah Jepang kalah, golongan muda mendesak agar proklamasi dilakukan …", options: ["setelah sidang PPKI selesai", "secepatnya tanpa menunggu Jepang", "setelah pasukan Sekutu datang", "pada bulan September 1945", "setelah Belanda memberikan izin"] },
+    { teks: "Soekarno dan Hatta dibawa oleh golongan muda ke Rengasdengklok pada tanggal …", options: ["14 Agustus 1945", "15 Agustus 1945", "16 Agustus 1945", "17 Agustus 1945", "18 Agustus 1945"] },
+    { teks: "Tujuan golongan muda membawa Soekarno-Hatta ke Rengasdengklok adalah …", options: ["beristirahat sejenak dari panasnya Jakarta", "menjauhkan dari pengaruh Jepang dan mendesak proklamasi", "menyusun teks proklamasi di tempat terpencil", "menemui pemimpin tentara Jepang", "menunggu Sekutu mendarat di Jakarta"] },
+    { teks: "Tokoh yang menjemput Soekarno-Hatta dari Rengasdengklok dan membawa mereka kembali ke Jakarta adalah …", options: ["Sutan Syahrir", "Achmad Soebardjo", "Sayuti Melik", "Sukarni", "Wikana"] },
+    { teks: "Perumusan teks proklamasi dilakukan di rumah …", options: ["Ir. Soekarno", "Drs. Moh. Hatta", "Laksamana Tadashi Maeda", "Achmad Soebardjo", "Sutan Syahrir"] },
+    { teks: "Laksamana Tadashi Maeda adalah perwira Jepang yang …", options: ["menyerah kepada Soekarno", "memerintahkan penangkapan pemuda", "memberikan rumahnya untuk perumusan proklamasi", "menjadi penjajah paling kejam", "melarang proklamasi kemerdekaan"] },
+    { teks: "Tokoh yang mengusulkan agar teks proklamasi hanya ditandatangani oleh Soekarno adalah …", options: ["Achmad Soebardjo", "Drs. Moh. Hatta", "Sukarni", "Sayuti Melik", "Sutan Syahrir"] },
+    { teks: "Teks proklamasi ditulis tangan oleh …", options: ["Drs. Moh. Hatta", "Achmad Soebardjo", "Ir. Soekarno", "Sayuti Melik", "Sukarni"] },
+    { teks: "Setelah disetujui, teks proklamasi diketik oleh …", options: ["Ir. Soekarno", "Drs. Moh. Hatta", "Achmad Soebardjo", "Sayuti Melik", "Sutan Syahrir"] },
+    { teks: "Teks proklamasi ditandatangani oleh Soekarno dan Hatta atas nama …", options: ["pemerintah Jepang", "bangsa Indonesia", "golongan muda", "PPKI", "seluruh rakyat Indonesia"] },
+    { teks: "Proklamasi Kemerdekaan Indonesia dibacakan pada hari …", options: ["Kamis, 16 Agustus 1945", "Jumat, 17 Agustus 1945", "Sabtu, 18 Agustus 1945", "Minggu, 19 Agustus 1945", "Senin, 20 Agustus 1945"] },
+    { teks: "Proklamasi dibacakan di …", options: ["Lapangan Ikada", "Gedung PPKI", "Jalan Pegangsaan Timur No. 56", "Jalan Imam Bonjol No. 1", "Istana Merdeka"] },
+    { teks: "Bendera Merah Putih yang dikibarkan saat proklamasi dijahit oleh …", options: ["Fatmawati", "Kartini", "Cut Nyak Dien", "Dewi Sartika", "R.A. Kartini"] },
+    { teks: "Setelah Proklamasi, PPKI mengadakan sidang pertama pada tanggal …", options: ["17 Agustus 1945", "18 Agustus 1945", "19 Agustus 1945", "22 Agustus 1945", "29 Agustus 1945"] },
+    { teks: "Dalam sidang 18 Agustus 1945, PPKI memilih Soekarno sebagai …", options: ["Perdana Menteri", "Presiden", "Panglima TNI", "Ketua DPR", "Gubernur"] },
+    { teks: "Wakil Presiden pertama Indonesia yang dipilih PPKI adalah …", options: ["Sutan Syahrir", "Achmad Soebardjo", "Drs. Moh. Hatta", "Sayuti Melik", "Sukarni"] },
+    { teks: "Undang-Undang Dasar yang disahkan PPKI pada 18 Agustus 1945 adalah …", options: ["UUD 1950", "UUD Sementara", "UUD 1945", "Konstitusi RIS", "UUD 1949"] },
+    { teks: "Lembaga yang dibentuk Jepang untuk mempersiapkan kemerdekaan Indonesia adalah …", options: ["PETA", "BPUPKI", "Heiho", "PUTERA", "PPPKI"] },
+    { teks: "Nama Jepang untuk PPKI adalah …", options: ["Dokuritsu Junbi Cosakai", "Dokuritsu Junbi Inkai", "Putera", "Romusha", "Keibodan"] },
+    { teks: "Tujuan pembentukan PPKI oleh Jepang adalah …", options: ["menghalangi kemerdekaan Indonesia", "mempersiapkan penyerahan kemerdekaan dari Jepang kepada Indonesia", "menjaga keamanan perang", "melatih tentara Indonesia", "mempercepat kedatangan Sekutu"] },
+    { teks: "Proklamasi Kemerdekaan Indonesia berarti …", options: ["Indonesia masih dijajah", "Indonesia menjadi negara boneka Jepang", "Indonesia resmi merdeka dan berdaulat", "Indonesia menjadi bagian dari Sekutu", "Indonesia bergabung dengan Belanda"] },
+    { teks: "Berita proklamasi disebarkan ke seluruh Indonesia melalui …", options: ["hanya surat kabar", "radio, pamflet, dan dari mulut ke mulut", "televisi", "internet", "telegram rahasia"] },
+    { teks: "Yang termasuk golongan muda dalam peristiwa sekitar proklamasi adalah …", options: ["Ir. Soekarno", "Drs. Moh. Hatta", "Achmad Soebardjo", "Sukarni", "Laksamana Maeda"] },
+    { teks: "Soekarno dan Hatta dikenal sebagai …", options: ["pemimpin Jepang", "proklamator kemerdekaan Indonesia", "pemimpin Sekutu", "gubernur jenderal Belanda", "panglima tentara"] },
+    { teks: "Tanggal 17 Agustus diperingati sebagai …", options: ["Hari Pahlawan", "Hari Kebangkitan Nasional", "Hari Proklamasi Kemerdekaan Indonesia", "Hari Kartini", "Hari Sumpah Pemuda"] }
+  ];
+
+  // Muat soal ke DOM
+  function renderSoal() {
+    const container = document.getElementById("daftarSoal");
+    container.innerHTML = "";
+    soalData.forEach((soal, idx) => {
+      const nomor = idx + 1;
+      const div = document.createElement("div");
+      div.className = "soal-card";
+      div.innerHTML = `
+        <div class="soal-nomor">Soal ${nomor}</div>
+        <div class="soal-teks">${soal.teks}</div>
+        <div class="opsi" data-soal="${idx}">
+          ${soal.options.map((opt, optIdx) => {
+            const huruf = String.fromCharCode(97 + optIdx); // a,b,c,d,e
+            return `<label><input type="radio" name="q${nomor}" value="${huruf}"> ${huruf.toUpperCase()}. ${opt}</label>`;
+          }).join('')}
+        </div>
+      `;
+      container.appendChild(div);
+    });
+    // event listener untuk radio
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        const name = e.target.name; // q1..q30
+        const soalIndex = parseInt(name.substring(1)) - 1;
+        jawabanSiswa[soalIndex] = e.target.value;
+        saveStateToSession();
+      });
+    });
+    // restore jawaban jika ada dari sessionStorage
+    if (sessionStorage.getItem('jawabanTersimpan')) {
+      const savedJawaban = JSON.parse(sessionStorage.getItem('jawabanTersimpan'));
+      if (savedJawaban && savedJawaban.length === 30) {
+        for (let i = 0; i < 30; i++) {
+          if (savedJawaban[i]) {
+            const radio = document.querySelector(`input[name="q${i+1}"][value="${savedJawaban[i]}"]`);
+            if (radio) radio.checked = true;
+            jawabanSiswa[i] = savedJawaban[i];
+          }
+        }
+      }
+    }
+  }
+
+  // Timer & tampilan
+  function updateTimerDisplay() {
+    const menit = Math.floor(sisaWaktu / 60);
+    const detik = sisaWaktu % 60;
+    document.getElementById("timerDisplay").innerText = `${menit.toString().padStart(2,'0')}:${detik.toString().padStart(2,'0')}`;
+    if (sisaWaktu <= 0) {
+      clearInterval(timerInterval);
+      if (!sudahSubmit) autoSubmit("Waktu habis! Mengirim jawaban otomatis.");
+    }
+  }
+
+  function startTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      if (sudahSubmit) return;
+      if (sisaWaktu > 0) {
+        sisaWaktu--;
+        updateTimerDisplay();
+        saveStateToSession();
+        if (sisaWaktu === 0) autoSubmit("Waktu habis!");
+      }
+    }, 1000);
+  }
+
+  // Auto submit
+  async function autoSubmit(reason) {
+    if (sudahSubmit) return;
+    sudahSubmit = true;
+    clearInterval(timerInterval);
+    document.getElementById("warningMsg").innerText = reason + " Sedang mengirim...";
+    await kirimJawaban();
+  }
+
+  // Kirim ke Google Sheets
+  async function kirimJawaban() {
+    const nama = document.getElementById("namaSiswa").value.trim();
+    const kelas = document.getElementById("kelasSiswa").value;
+    if (!nama || !kelas) {
+      alert("Identitas belum lengkap (Nama dan Kelas wajib diisi).");
+      sudahSubmit = false;
+      return false;
+    }
+    const waktuSelesai = new Date().toLocaleTimeString();
+    const payload = { nama, kelas, jawaban: jawabanSiswa, waktuSelesai };
+    try {
+      const response = await fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors", // supaya tidak error CORS (tanpa response json) -> kita terima buta, tapi Apps Script tetap jalan
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      // Karena no-cors, kita tidak bisa baca response, tapi data tetap tersimpan di sheet.
+      // Tampilkan pesan sukses
+      document.getElementById("submitBtn").disabled = true;
+      document.getElementById("warningMsg").innerHTML = "✅ Jawaban berhasil dikirim! Terima kasih. Skor akan diumumkan guru.";
+      disableAllRadios();
+      return true;
+    } catch (err) {
+      console.error(err);
+      alert("Gagal terhubung. Periksa koneksi atau hubungi guru.");
+      sudahSubmit = false;
+      return false;
+    }
+  }
+
+  function disableAllRadios() {
+    document.querySelectorAll('input[type="radio"]').forEach(r => r.disabled = true);
+  }
+
+  // Validasi sebelum submit manual
+  function validateAndSubmit() {
+    if (sudahSubmit) return;
+    const nama = document.getElementById("namaSiswa").value.trim();
+    const kelas = document.getElementById("kelasSiswa").value;
+    if (!nama || !kelas) {
+      alert("Harap isi Nama dan pilih Kelas terlebih dahulu.");
+      return;
+    }
+    const semuaTerisi = jawabanSiswa.every(j => j !== "");
+    if (!semuaTerisi) {
+      alert("Masih ada soal yang belum dijawab! Periksa kembali.");
+      return;
+    }
+    sudahSubmit = true;
+    clearInterval(timerInterval);
+    kirimJawaban();
+  }
+
+  // sessionStorage : simpan sisa waktu & jawaban
+  function saveStateToSession() {
+    sessionStorage.setItem('sisaWaktu', sisaWaktu);
+    sessionStorage.setItem('jawabanTersimpan', JSON.stringify(jawabanSiswa));
+  }
+
+  function loadStateFromSession() {
+    const savedTime = sessionStorage.getItem('sisaWaktu');
+    if (savedTime !== null && !isNaN(parseInt(savedTime))) {
+      if (confirm("Deteksi progres sebelumnya. Lanjutkan ulangan?")) {
+        sisaWaktu = parseInt(savedTime);
+        const savedJaw = sessionStorage.getItem('jawabanTersimpan');
+        if (savedJaw) jawabanSiswa = JSON.parse(savedJaw);
+      } else {
+        sessionStorage.clear();
+        sisaWaktu = TOTAL_WAKTU_DETIK;
+        jawabanSiswa.fill("");
+      }
+    } else {
+      sisaWaktu = TOTAL_WAKTU_DETIK;
+    }
+    updateTimerDisplay();
+  }
+
+  // ---------- ANTI KECURANGAN ----------
+  function antiCheat() {
+    // Disable klik kanan
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    // Disable copy, cut, paste
+    document.addEventListener('copy', e => e.preventDefault());
+    document.addEventListener('cut', e => e.preventDefault());
+    document.addEventListener('paste', e => e.preventDefault());
+    // Disable tombol F12, Ctrl+Shift+I, Ctrl+U, Ctrl+Shift+J, Ctrl+R (refresh boleh tapi dengan peringatan)
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) || (e.ctrlKey && e.key === 'u')) {
+        e.preventDefault();
+        alert("Fitur pengembang dinonaktifkan selama ujian.");
+      }
+      if (e.ctrlKey && (e.key === 'r' || e.key === 'R')) {
+        e.preventDefault();
+        alert("Refresh tidak disarankan! Gunakan tombol submit. Progres tersimpan sementara.");
+        // tetap bisa refresh namun state tersimpan
+        return false;
+      }
+    });
+    // Deteksi tab switch (visibility API)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && !sudahSubmit) {
+        tabSwitchCount++;
+        document.getElementById("warningMsg").innerText = `⚠️ Perhatian! Anda pindah tab (${tabSwitchCount}/${maxTabSwitch}). Jika sampai ${maxTabSwitch} kali, ujian akan otomatis dikirim.`;
+        if (tabSwitchCount >= maxTabSwitch) {
+          if (!sudahSubmit) autoSubmit("Terlalu sering pindah tab. Ujian dikirim otomatis.");
+        }
+      } else {
+        if (!sudahSubmit) document.getElementById("warningMsg").innerText = "";
+      }
+    });
+    // Blokir dev tools basic (debugger loop)
+    setInterval(() => {
+      debugger;
+    }, 5000);
+  }
+
+  // Initialisasi
+  window.onload = () => {
+    renderSoal();
+    loadStateFromSession();
+    startTimer();
+    antiCheat();
+    document.getElementById("submitBtn").addEventListener("click", validateAndSubmit);
+    // Simpan state tiap kali ada perubahan radio sudah dilakukan di event change
+    // Jika nama/kelas berubah, tidak perlu state, hanya validasi.
+    // Agar timer terus save setiap menit, panggil saveStateToSession di timer juga sudah.
+  };
+</script>
+</body>
+</html>
